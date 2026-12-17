@@ -1,0 +1,41 @@
+# Reusable: run ops/deploy.sh on the k3s server through the Azure VM agent (no SSH, no kubeconfig in GitHub)
+name: deploy
+
+on:
+  workflow_call:
+    inputs:
+      ref: { type: string, required: true }
+      tag: { type: string, required: true }
+      environment: { type: string, required: false, default: "" }
+  workflow_dispatch:
+    inputs:
+      ref: { description: "git ref with the manifests", required: true, default: main }
+      tag: { description: "image tag to deploy (rollback = an older tag)", required: true }
+      environment: { description: "must be prod for manual runs", required: true, default: prod }
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency: cluster
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy on the server
+        env:
+          REF: ${{ inputs.ref }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ $REF =~ ^[A-Za-z0-9._/-]+$ && $TAG =~ ^[A-Za-z0-9._-]+$ ]]
+          out=$(az vm run-command invoke -g dv-yerassyl-amangeldi-5539-rg -n dv-yerassyl-amangeldi-5539-server \
+            --command-id RunShellScript --query 'value[0].message' -o tsv \
+            --scripts "cd /opt/platform && git fetch -q --tags origin && git checkout -qf $REF && ops/deploy.sh $TAG 2>&1 | tail -30")
+          echo "$out"
+          grep -q "DEPLOY_OK $TAG" <<<"$out"
