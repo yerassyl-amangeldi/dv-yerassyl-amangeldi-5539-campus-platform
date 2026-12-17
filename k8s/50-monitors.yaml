@@ -1,0 +1,52 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ${PREFIX}-app
+  namespace: ${PREFIX}
+spec:
+  selector:
+    matchLabels: { app: campus }
+  endpoints:
+    - { port: http, path: /metrics, interval: 15s }
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ${PREFIX}-mysql
+  namespace: ${PREFIX}
+spec:
+  selector:
+    matchLabels: { app: mysql }
+  endpoints:
+    - { port: metrics, interval: 30s }
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ${PREFIX}-alerts
+  namespace: ${PREFIX}
+spec:
+  groups:
+    - name: campus
+      rules:
+        - alert: HighErrorRate
+          expr: |
+            sum(rate(http_requests_total{status=~"5.."}[2m])) / sum(rate(http_requests_total[2m])) > 0.05
+          for: 1m
+          labels: { severity: critical }
+          annotations: { summary: "5xx error rate above 5%" }
+        - alert: HighLatencyP95
+          expr: |
+            histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 0.8
+          for: 2m
+          labels: { severity: warning }
+          annotations: { summary: "p95 latency above 800 ms" }
+        - alert: DatabaseDown
+          expr: min(mysql_up) == 0 or absent(mysql_up)
+          for: 1m
+          labels: { severity: critical }
+          annotations: { summary: "MySQL is down" }
+        - alert: PodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{namespace="${PREFIX}"}[10m]) > 2
+          labels: { severity: warning }
+          annotations: { summary: "Pod {{ $labels.pod }} keeps restarting" }
