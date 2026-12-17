@@ -1,0 +1,123 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${PREFIX}-app
+  namespace: ${PREFIX}
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector:
+    matchLabels: { app: campus }
+  template:
+    metadata:
+      labels: { app: campus }
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ${PREFIX}-acr
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app: campus }
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: app
+          image: ${ACR}.azurecr.io/campus-app:${IMAGE_TAG}
+          envFrom:
+            - configMapRef: { name: "${PREFIX}-config" }
+          env:
+            - { name: APP_VERSION, value: "${IMAGE_TAG}" }
+            - { name: SECRET_KEY_FILE, value: /run/secrets/app/secret-key }
+            - { name: DB_PASSWORD_FILE, value: /run/secrets/app/db-app-rw-password }
+            - { name: DB_URL, value: "mysql+pymysql://app_rw:${DB_PASSWORD}@${PREFIX}-mysql:3306/campus" }
+            - { name: CLICKHOUSE_PASSWORD_FILE, value: /run/secrets/app/clickhouse-password }
+            - { name: CLICKHOUSE_URL, value: "clickhouse://analytics:${CLICKHOUSE_PASSWORD}@${PREFIX}-clickhouse:8123/campus" }
+          ports:
+            - containerPort: 8000
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8000 }
+            initialDelaySeconds: 15
+          readinessProbe:
+            httpGet: { path: /readyz, port: 8000 }
+            periodSeconds: 5
+          lifecycle:
+            preStop:
+              exec: { command: [sleep, "8"] }
+          resources:
+            requests: { cpu: 100m, memory: 192Mi }
+            limits: { cpu: 500m, memory: 384Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: secrets, mountPath: /run/secrets/app, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: secrets
+          secret:
+            secretName: ${PREFIX}-secrets
+            items:
+              - { key: secret-key, path: secret-key }
+              - { key: db-app-rw-password, path: db-app-rw-password }
+              - { key: clickhouse-password, path: clickhouse-password }
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ${PREFIX}-app
+  namespace: ${PREFIX}
+  labels: { app: campus }
+spec:
+  selector: { app: campus }
+  ports:
+    - { name: http, port: 80, targetPort: 8000 }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ${PREFIX}-app
+  namespace: ${PREFIX}
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: "${PREFIX}-app", port: { number: 80 } }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ${PREFIX}-app
+  namespace: ${PREFIX}
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: "${PREFIX}-app" }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 60 }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ${PREFIX}-app
+  namespace: ${PREFIX}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: campus }

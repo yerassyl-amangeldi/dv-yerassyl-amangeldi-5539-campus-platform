@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ${PREFIX}-clickhouse
+  namespace: ${PREFIX}
+spec:
+  selector: { app: clickhouse }
+  ports:
+    - { name: http, port: 8123 }
+    - { name: native, port: 9000 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ${PREFIX}-clickhouse
+  namespace: ${PREFIX}
+spec:
+  serviceName: ${PREFIX}-clickhouse
+  replicas: 1
+  selector:
+    matchLabels: { app: clickhouse }
+  template:
+    metadata:
+      labels: { app: clickhouse }
+    spec:
+      nodeSelector: { role: data }
+      automountServiceAccountToken: false
+      containers:
+        - name: clickhouse
+          image: clickhouse/clickhouse-server:25.3
+          env:
+            - { name: CLICKHOUSE_DB, value: campus }
+            - { name: CLICKHOUSE_USER, value: analytics }
+            - { name: CLICKHOUSE_PASSWORD, valueFrom: { secretKeyRef: { name: "${PREFIX}-secrets", key: clickhouse-password } } }
+          ports:
+            - containerPort: 8123
+            - containerPort: 9000
+          readinessProbe:
+            httpGet: { path: /ping, port: 8123 }
+          resources:
+            requests: { cpu: 200m, memory: 512Mi }
+            limits: { cpu: "1", memory: 1536Mi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/clickhouse }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 10Gi } }

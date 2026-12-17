@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ${PREFIX}-config
+  namespace: ${PREFIX}
+data:
+  APP_NAME: "Library Books"
+  APP_OWNER: "Yerassyl Amangeldi S23068052"
+  STORAGE_BACKEND: azure
+  BUCKET: https://${STORAGE_ACCOUNT}.blob.core.windows.net/attachments
+  AZURE_CLIENT_ID: ${CLIENT_ID}
+  PASSWORD_MIN_LENGTH: "14"
+  PASSWORD_REQUIRE_SYMBOL: "no"
+  LOG_LEVEL: INFO
+  LOG_FORMAT: json
