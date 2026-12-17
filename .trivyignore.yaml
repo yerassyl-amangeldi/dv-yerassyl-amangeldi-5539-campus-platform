@@ -1,1 +1,15 @@
-misconfigurations: []
+# Accepted exceptions. Each one has a reason.
+misconfigurations:
+  - id: AZU-0047
+    statement: Ports 80 and 443 of the ingress node must be public, this is the website. Nothing else is open.
+    paths: [infra/network.tf, network.tf]
+  - id: AZU-0012
+    statement: GitHub runners and the operator need the storage account; access requires Entra ID or a key, no public blobs.
+  - id: AZU-0013
+    statement: Key Vault access is controlled by RBAC; private endpoints cost extra on a student subscription.
+  - id: KSV-0109
+    statement: False positive, the ConfigMaps contain only policy settings and variable names, no secret values.
+  - id: KSV-0014
+    statement: Official MySQL and ClickHouse images need a writable root filesystem.
+  - id: KSV-0118
+    statement: Official MySQL, ClickHouse and Fluent Bit images manage their own user.
