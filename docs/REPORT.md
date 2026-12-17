@@ -6,7 +6,7 @@
 | Repository | https://github.com/yerassyl-amangeldi/dv-yerassyl-amangeldi-5539-campus-platform |
 | Final commit / tag | tag `final` |
 | Track | **Azure** (Azure for Students). The assignment lists AWS and GCP; see ADR 0005 |
-| Demo video | not recorded; live demo at the defence |
+| Demo video | https://youtu.be/nhvichev5WE |
 | Live URL | http://20.240.254.210 |
 
 ## 0. My variant
@@ -165,6 +165,20 @@ Result
 ----------------------------------------
 cd80594fb70cf8036d97e8e5bdd435fdc2c673c8
 f86f9cd2fbd19aae4c26758563d034516c6ba25c
+```
+
+Release `v1.0.0` (tag release run, approved in environment `prod`):
+[run 50134615201](https://github.com/yerassyl-amangeldi/dv-yerassyl-amangeldi-5539-campus-platform/actions/runs/50134615201) succeeded.
+
+Registry tags after the release:
+
+```text
+Result
+----------------------------------------
+329817242dd6a95047cbefdbae058f2208e1a450
+cd80594fb70cf8036d97e8e5bdd435fdc2c673c8
+f86f9cd2fbd19aae4c26758563d034516c6ba25c
+v1.0.0
 ```
 
 ## 6. Orchestration

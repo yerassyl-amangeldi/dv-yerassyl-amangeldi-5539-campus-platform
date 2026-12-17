@@ -4,6 +4,7 @@ A FastAPI service (from the course template) running on a two-node k3s cluster i
 
 - App: http://20.240.254.210 · Grafana: http://20.240.254.210/grafana/ (user `admin`, password in Key Vault)
 - Resource prefix `dv-yerassyl-amangeldi-5539`, network `10.187.0.0/16`, MySQL + ClickHouse
+- Demo video: https://youtu.be/nhvichev5WE
 - Report: [docs/REPORT.md](docs/REPORT.md)
 
 ## Architecture
