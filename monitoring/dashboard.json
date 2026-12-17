@@ -1,0 +1,232 @@
+{
+ "uid": "campus-app",
+ "title": "Library Books - RED, pods, nodes, DB",
+ "schemaVersion": 39,
+ "time": {
+  "from": "now-30m",
+  "to": "now"
+ },
+ "refresh": "10s",
+ "panels": [
+  {
+   "id": 1,
+   "title": "Rate: requests/s",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (route) (rate(http_requests_total[1m]))",
+     "legendFormat": "{{route}}"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Errors: 5xx ratio",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 12,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "(sum(rate(http_requests_total{status=~\"5..\"}[2m])) or vector(0)) / sum(rate(http_requests_total[2m]))"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Duration: p95 seconds",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 7,
+    "w": 12,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Running app pods",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 12,
+    "y": 7,
+    "w": 12,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "count(kube_pod_status_phase{namespace=\"dv-yerassyl-amangeldi-5539\",phase=\"Running\",pod=~\".*-app-.*\"} == 1)"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "title": "Pod restarts",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 14,
+    "w": 12,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (pod) (kube_pod_container_status_restarts_total{namespace=\"dv-yerassyl-amangeldi-5539\"})",
+     "legendFormat": "{{pod}}"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "title": "Node CPU %",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 12,
+    "y": 14,
+    "w": 12,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "100 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[2m])) * 100",
+     "legendFormat": "{{instance}}"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "title": "Node memory used %",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 21,
+    "w": 12,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
+     "legendFormat": "{{instance}}"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "title": "MySQL up / connections",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 12,
+    "y": 21,
+    "w": 12,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "mysql_global_status_threads_connected",
+     "legendFormat": "connections"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "title": "Analytics events (ClickHouse)",
+   "type": "table",
+   "gridPos": {
+    "x": 0,
+    "y": 28,
+    "w": 12,
+    "h": 7
+   },
+   "datasource": {
+    "type": "grafana-clickhouse-datasource",
+    "uid": "clickhouse"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "rawSql": "SELECT action, count() AS events FROM campus.events GROUP BY action ORDER BY events DESC",
+     "format": 1,
+     "queryType": "table",
+     "editorType": "sql"
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "title": "Books in library (MySQL, app_ro)",
+   "type": "table",
+   "gridPos": {
+    "x": 12,
+    "y": 28,
+    "w": 12,
+    "h": 7
+   },
+   "datasource": {
+    "type": "mysql",
+    "uid": "mysql-ro"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "rawSql": "SELECT id, title, created_at FROM items ORDER BY id DESC LIMIT 10",
+     "format": "table",
+     "rawQuery": true
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+# kube-prometheus-stack values, rendered by ops/deploy.sh
+fullnameOverride: ${PREFIX}
+kubeEtcd: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeProxy: { enabled: false }
+defaultRules: { create: false }
+prometheus:
+  prometheusSpec:
+    retention: 3d
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    nodeSelector: { role: data }
+grafana:
+  fullnameOverride: ${PREFIX}-grafana
+  nodeSelector: { role: data }
+  admin:
+    existingSecret: ${PREFIX}-secrets
+    userKey: grafana-user
+    passwordKey: grafana-password
+  envValueFrom:
+    DB_RO_PASSWORD: { secretKeyRef: { name: "${PREFIX}-secrets", key: db-app-ro-password } }
+    CH_PASSWORD: { secretKeyRef: { name: "${PREFIX}-secrets", key: clickhouse-password } }
+  plugins:
+    - grafana-clickhouse-datasource
+  grafana.ini:
+    server:
+      root_url: http://${PUBLIC_IP}/grafana/
+      serve_from_sub_path: true
+  ingress:
+    enabled: true
+    path: /grafana
+    hosts: []
+  additionalDataSources:
+    - name: MySQL-ro
+      uid: mysql-ro
+      type: mysql
+      url: ${PREFIX}-mysql:3306
+      user: app_ro
+      jsonData: { database: campus }
+      secureJsonData: { password: $DB_RO_PASSWORD }
+    - name: ClickHouse
+      uid: clickhouse
+      type: grafana-clickhouse-datasource
+      jsonData: { host: "${PREFIX}-clickhouse", port: 9000, protocol: native, username: analytics, defaultDatabase: campus }
+      secureJsonData: { password: $CH_PASSWORD }
+alertmanager:
+  alertmanagerSpec:
+    nodeSelector: { role: data }
