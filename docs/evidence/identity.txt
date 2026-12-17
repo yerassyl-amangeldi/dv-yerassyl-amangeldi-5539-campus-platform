@@ -1,0 +1,10 @@
+{
+  "assignedIdentityInfo": "MSIClient-c5d1b09a-c80c-46fa-8d34-98fac284f31c",
+  "name": "userAssignedIdentity",
+  "type": "servicePrincipal"
+}
+ls: cannot access '/root/.aws': No such file or directory
+ls: cannot access '/root/.azure/service_principal*': No such file or directory
+0
+
+

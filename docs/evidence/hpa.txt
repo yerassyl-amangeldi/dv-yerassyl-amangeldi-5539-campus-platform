@@ -1,0 +1,10 @@
+NAME                             REFERENCE                                   TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+dv-yerassyl-amangeldi-5539-app   Deployment/dv-yerassyl-amangeldi-5539-app   cpu: 81%/60%   2         6         6          7m40s
+dv-yerassyl-amangeldi-5539-app-77d487c8d-8gln4   1/1   Running   3 (6m35s ago)   7m40s   10.42.1.7    dv-yerassyl-amangeldi-5539-agent    <none>   <no
+dv-yerassyl-amangeldi-5539-app-77d487c8d-dvrrm   1/1   Running   0               54s     10.42.1.10   dv-yerassyl-amangeldi-5539-agent    <none>   <no
+dv-yerassyl-amangeldi-5539-app-77d487c8d-g2fz9   1/1   Running   0               69s     10.42.1.9    dv-yerassyl-amangeldi-5539-agent    <none>   <no
+dv-yerassyl-amangeldi-5539-app-77d487c8d-gzfnt   1/1   Running   0               69s     10.42.0.19   dv-yerassyl-amangeldi-5539-server   <none>   <no
+dv-yerassyl-amangeldi-5539-app-77d487c8d-pxcl8   1/1   Running   3 (6m23s ago)   7m40s   10.42.0.15   dv-yerassyl-amangeldi-5539-server   <none>   <no
+dv-yerassyl-amangeldi-5539-app-77d487c8d-vn289   1/1   Running   0               54s     10.42.0.20   dv-yerassyl-amangeldi-5539-server   <none>   <no
+
+

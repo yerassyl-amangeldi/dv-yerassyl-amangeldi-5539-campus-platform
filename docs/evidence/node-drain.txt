@@ -1,0 +1,27 @@
+== before
+POD                                              NODE
+dv-yerassyl-amangeldi-5539-app-77d487c8d-8gln4   dv-yerassyl-amangeldi-5539-agent
+dv-yerassyl-amangeldi-5539-app-77d487c8d-dvrrm   dv-yerassyl-amangeldi-5539-agent
+dv-yerassyl-amangeldi-5539-app-77d487c8d-g2fz9   dv-yerassyl-amangeldi-5539-agent
+dv-yerassyl-amangeldi-5539-app-77d487c8d-gzfnt   dv-yerassyl-amangeldi-5539-server
+dv-yerassyl-amangeldi-5539-app-77d487c8d-pxcl8   dv-yerassyl-amangeldi-5539-server
+dv-yerassyl-amangeldi-5539-app-77d487c8d-vn289   dv-yerassyl-amangeldi-5539-server
+node/dv-yerassyl-amangeldi-5539-agent cordoned
+node/dv-yerassyl-amangeldi-5539-agent drained
+Waiting for deployment "dv-yerassyl-amangeldi-5539-app" rollout to finish: 4 of 6 updated replicas are available...
+Waiting for deployment "dv-yerassyl-amangeldi-5539-app" rollout to finish: 5 of 6 updated replicas are available...
+deployment "dv-yerassyl-amangeldi-5539-app" successfully rolled out
+NAME                                STATUS                     ROLES           AGE   VERSION
+dv-yerassyl-amangeldi-5539-agent    Ready,SchedulingDisabled   <none>          15m   v1.37.4+k3s1
+dv-yerassyl-amangeldi-5539-server   Ready                      control-plane   25m   v1.37.4+k3s1
+== after drain
+POD                                              NODE
+dv-yerassyl-amangeldi-5539-app-77d487c8d-gzfnt   dv-yerassyl-amangeldi-5539-server
+dv-yerassyl-amangeldi-5539-app-77d487c8d-mlvjl   dv-yerassyl-amangeldi-5539-server
+dv-yerassyl-amangeldi-5539-app-77d487c8d-pxcl8   dv-yerassyl-amangeldi-5539-server
+dv-yerassyl-amangeldi-5539-app-77d487c8d-rpb24   dv-yerassyl-amangeldi-5539-server
+dv-yerassyl-amangeldi-5539-app-77d487c8d-vh88r   dv-yerassyl-amangeldi-5539-server
+dv-yerassyl-amangeldi-5539-app-77d487c8d-vn289   dv-yerassyl-amangeldi-5539-server
+node/dv-yerassyl-amangeldi-5539-agent uncordoned
+
+

@@ -1,0 +1,13 @@
+== grants
+Grants for app_rw@%
+GRANT USAGE ON *.* TO `app_rw`@`%`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `campus`.`items` TO `app_rw`@`%`
+Grants for app_ro@%
+GRANT USAGE ON *.* TO `app_ro`@`%`
+GRANT SELECT ON `campus`.* TO `app_ro`@`%`
+== app_ro INSERT
+ERROR 1142 (42000) at line 1: INSERT command denied to user 'app_ro'@'localhost' for table 'items'
+command terminated with exit code 1
+== app_rw DROP
+ERROR 1142 (42000) at line 1: DROP command denied to user 'app_rw'@'localhost' for table 'items'
+command terminated with exit code 1

@@ -69,7 +69,7 @@ resource "azurerm_key_vault_secret" "placeholder" {
   value        = "placeholder"
   key_vault_id = azurerm_key_vault.main.id
   lifecycle {
-    ignore_changes = [value]
+    ignore_changes = [value, tags] # set by ops/init-secrets.sh
   }
   depends_on = [azurerm_role_assignment.me_secrets]
 }
