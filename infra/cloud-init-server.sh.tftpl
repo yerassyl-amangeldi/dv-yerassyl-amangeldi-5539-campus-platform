@@ -1,0 +1,40 @@
+#!/bin/bash
+set -euo pipefail
+exec > /var/log/bootstrap.log 2>&1
+
+cat > /etc/platform.env <<'ENV'
+%{ for k, v in platform_env ~}
+${k}=${v}
+%{ endfor ~}
+ENV
+
+apt-get update
+apt-get install -y git gettext-base jq
+
+curl -sfL https://get.k3s.io | K3S_TOKEN='${token}' sh -s - server \
+  --node-name '${node_name}' --write-kubeconfig-mode 600
+curl -sL https://aka.ms/InstallAzureCLIDeb | bash
+curl -sfL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+
+git clone ${repo} /opt/platform
+
+# Scheduled database backup: variant schedule 19 4 * * * (UTC)
+cat > /etc/systemd/system/platform-backup.service <<'UNIT'
+[Unit]
+Description=MySQL backup to Blob storage
+[Service]
+Type=oneshot
+ExecStart=/opt/platform/ops/backup.sh
+UNIT
+cat > /etc/systemd/system/platform-backup.timer <<'UNIT'
+[Unit]
+Description=Daily MySQL backup
+[Timer]
+OnCalendar=*-*-* 04:19:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now platform-backup.timer
+touch /var/lib/platform-ready
