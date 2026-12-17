@@ -1,0 +1,108 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ${PREFIX}-mysql-init
+  namespace: ${PREFIX}
+data:
+  # Runs once, on an empty data directory. Passwords come from the Secret.
+  init.sh: |
+    MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot <<SQL
+    INSTALL COMPONENT 'file://component_validate_password';
+    SET PERSIST validate_password.length = 14;
+    SET PERSIST validate_password.special_char_count = 0;
+    SET PERSIST validate_password.policy = 'MEDIUM';
+    CREATE TABLE IF NOT EXISTS campus.items (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      title VARCHAR(200) NOT NULL,
+      description TEXT NOT NULL,
+      created_at DATETIME NOT NULL,
+      attachment_key VARCHAR(300) NULL,
+      attachment_name VARCHAR(200) NULL,
+      attachment_type VARCHAR(100) NULL
+    );
+    CREATE USER 'admin'@'%'    IDENTIFIED BY '$DB_ADMIN_PASSWORD';
+    CREATE USER 'app_rw'@'%'   IDENTIFIED BY '$DB_APP_RW_PASSWORD' WITH MAX_USER_CONNECTIONS 50;
+    CREATE USER 'app_ro'@'%'   IDENTIFIED BY '$DB_APP_RO_PASSWORD' WITH MAX_USER_CONNECTIONS 10;
+    CREATE USER 'exporter'@'%' IDENTIFIED BY '$DB_EXPORTER_PASSWORD' WITH MAX_USER_CONNECTIONS 3;
+    GRANT ALL PRIVILEGES ON campus.* TO 'admin'@'%';
+    GRANT SELECT, INSERT, UPDATE, DELETE ON campus.items TO 'app_rw'@'%';
+    GRANT SELECT ON campus.* TO 'app_ro'@'%';
+    GRANT PROCESS, REPLICATION CLIENT ON *.* TO 'exporter'@'%';
+    GRANT SELECT ON performance_schema.* TO 'exporter'@'%';
+    SQL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ${PREFIX}-mysql
+  namespace: ${PREFIX}
+  labels: { app: mysql }
+spec:
+  selector: { app: mysql }
+  ports:
+    - { name: mysql, port: 3306 }
+    - { name: metrics, port: 9104 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ${PREFIX}-mysql
+  namespace: ${PREFIX}
+spec:
+  serviceName: ${PREFIX}-mysql
+  replicas: 1
+  selector:
+    matchLabels: { app: mysql }
+  template:
+    metadata:
+      labels: { app: mysql }
+    spec:
+      nodeSelector: { role: data }
+      automountServiceAccountToken: false
+      containers:
+        - name: mysql
+          image: mysql:8.4.6
+          env:
+            - { name: MYSQL_DATABASE, value: campus }
+            - { name: MYSQL_ROOT_PASSWORD, valueFrom: { secretKeyRef: { name: "${PREFIX}-secrets", key: mysql-root-password } } }
+            - { name: DB_ADMIN_PASSWORD, valueFrom: { secretKeyRef: { name: "${PREFIX}-secrets", key: db-admin-password } } }
+            - { name: DB_APP_RW_PASSWORD, valueFrom: { secretKeyRef: { name: "${PREFIX}-secrets", key: db-app-rw-password } } }
+            - { name: DB_APP_RO_PASSWORD, valueFrom: { secretKeyRef: { name: "${PREFIX}-secrets", key: db-app-ro-password } } }
+            - { name: DB_EXPORTER_PASSWORD, valueFrom: { secretKeyRef: { name: "${PREFIX}-secrets", key: db-exporter-password } } }
+          ports:
+            - containerPort: 3306
+          readinessProbe:
+            exec:
+              command: [sh, -c, 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqladmin ping -h 127.0.0.1 -uroot']
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 200m, memory: 512Mi }
+            limits: { cpu: "1", memory: 1Gi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/mysql }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d }
+        - name: exporter
+          image: prom/mysqld-exporter:v0.17.2
+          args: ["--mysqld.username=exporter", "--mysqld.address=127.0.0.1:3306"]
+          env:
+            - { name: MYSQLD_EXPORTER_PASSWORD, valueFrom: { secretKeyRef: { name: "${PREFIX}-secrets", key: db-exporter-password } } }
+          ports:
+            - containerPort: 9104
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { cpu: 100m, memory: 64Mi }
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+      volumes:
+        - name: init
+          configMap: { name: "${PREFIX}-mysql-init" }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 10Gi } }
