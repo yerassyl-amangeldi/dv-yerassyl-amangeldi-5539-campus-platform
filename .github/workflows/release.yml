@@ -1,0 +1,35 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: |
+          az acr login -n "${{ vars.ACR_NAME }}"
+          image=${{ vars.ACR_NAME }}.azurecr.io/campus-app
+          docker build --build-arg GIT_SHA=$GITHUB_SHA -t "$image:$GITHUB_REF_NAME" -t "$image:$GITHUB_SHA" .
+          docker push "$image:$GITHUB_REF_NAME"
+          docker push "$image:$GITHUB_SHA"
+
+  deploy:
+    needs: image
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: ${{ github.ref_name }}
+      tag: ${{ github.ref_name }}
+      environment: prod
