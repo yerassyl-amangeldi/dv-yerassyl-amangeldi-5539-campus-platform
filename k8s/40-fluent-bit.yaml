@@ -1,0 +1,91 @@
+# Ships every pod log to Azure Log Analytics (table PodLogs_CL, retention 30 days)
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ${PREFIX}-fluent-bit
+  namespace: ${PREFIX}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ${PREFIX}-fluent-bit
+rules:
+  - apiGroups: [""]
+    resources: [pods, namespaces]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ${PREFIX}-fluent-bit
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: "${PREFIX}-fluent-bit" }
+subjects:
+  - { kind: ServiceAccount, name: "${PREFIX}-fluent-bit", namespace: "${PREFIX}" }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ${PREFIX}-fluent-bit
+  namespace: ${PREFIX}
+data:
+  fluent-bit.conf: |
+    [SERVICE]
+        Flush         5
+        Parsers_File  /fluent-bit/etc/parsers.conf
+    [INPUT]
+        Name              tail
+        Path              /var/log/containers/*.log
+        multiline.parser  cri
+        Tag               kube.*
+        DB                /var/lib/fluent-bit/tail.db
+        Mem_Buf_Limit     20MB
+        Skip_Long_Lines   On
+    [FILTER]
+        Name       kubernetes
+        Match      kube.*
+        Merge_Log  On
+    [OUTPUT]
+        Name         azure
+        Match        kube.*
+        Customer_ID  ${WORKSPACE_ID}
+        Shared_Key   ${SHARED_KEY}
+        Log_Type     PodLogs
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: ${PREFIX}-fluent-bit
+  namespace: ${PREFIX}
+spec:
+  selector:
+    matchLabels: { app: fluent-bit }
+  template:
+    metadata:
+      labels: { app: fluent-bit }
+    spec:
+      serviceAccountName: ${PREFIX}-fluent-bit
+      tolerations:
+        - operator: Exists
+      containers:
+        - name: fluent-bit
+          image: fluent/fluent-bit:4.0.3
+          env:
+            - { name: SHARED_KEY, valueFrom: { secretKeyRef: { name: "${PREFIX}-secrets", key: log-workspace-key } } }
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { cpu: 200m, memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: config, mountPath: /fluent-bit/etc/fluent-bit.conf, subPath: fluent-bit.conf }
+            - { name: logs, mountPath: /var/log, readOnly: true }
+            - { name: state, mountPath: /var/lib/fluent-bit }
+      volumes:
+        - name: config
+          configMap: { name: "${PREFIX}-fluent-bit" }
+        - name: logs
+          hostPath: { path: /var/log }
+        - name: state
+          hostPath: { path: /var/lib/fluent-bit, type: DirectoryOrCreate }
