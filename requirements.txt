@@ -10,3 +10,5 @@ prometheus-client==0.21.1
 clickhouse-connect==0.8.17
 boto3==1.38.0
 google-cloud-storage==3.1.0
+azure-identity==1.25.1
+azure-storage-blob==12.27.1

@@ -35,6 +35,7 @@ class Settings:
     log_level: str
     log_format: str
     password_min_length: int
+    password_require_symbol: bool
 
     @property
     def db_engine(self) -> str:
@@ -43,7 +44,7 @@ class Settings:
     @property
     def secrets(self) -> list[str]:
         """Values that must never appear in logs."""
-        values = [self.secret_key, env("DB_PASSWORD") or ""]
+        values = [self.secret_key, env("DB_PASSWORD") or "", env("CLICKHOUSE_PASSWORD") or ""]
         return [v for v in values if len(v) >= 4]
 
 
@@ -67,11 +68,16 @@ def load_settings() -> Settings:
         raise ConfigError("DB_URL must be PostgreSQL (postgresql+psycopg://) or MySQL (mysql+pymysql://)")
 
     backend = (env("STORAGE_BACKEND", "local") or "local").lower()
-    if backend not in ("local", "s3", "gcs"):
-        raise ConfigError("STORAGE_BACKEND must be local, s3 or gcs")
+    if backend not in ("local", "s3", "gcs", "azure"):
+        raise ConfigError("STORAGE_BACKEND must be local, s3, gcs or azure")
     bucket = env("BUCKET", "./data/uploads" if backend == "local" else "") or ""
     if not bucket:
         raise ConfigError(f"BUCKET is required for STORAGE_BACKEND={backend}")
+
+    clickhouse_url = env("CLICKHOUSE_URL") or None
+    if clickhouse_url and "${CLICKHOUSE_PASSWORD}" in clickhouse_url:
+        password = quote(env("CLICKHOUSE_PASSWORD") or "", safe="")
+        clickhouse_url = clickhouse_url.replace("${CLICKHOUSE_PASSWORD}", password)
 
     return Settings(
         app_name=env("APP_NAME", "campus-app"),
@@ -79,11 +85,12 @@ def load_settings() -> Settings:
         app_version=env("APP_VERSION", "dev"),
         git_sha=env("GIT_SHA", ""),
         db_url=db_url,
-        clickhouse_url=env("CLICKHOUSE_URL") or None,
+        clickhouse_url=clickhouse_url,
         storage_backend=backend,
         bucket=bucket,
         secret_key=secret_key,
         log_level=(env("LOG_LEVEL", "INFO") or "INFO").upper(),
         log_format=(env("LOG_FORMAT", "json") or "json").lower(),
-        password_min_length=int(env("PASSWORD_MIN_LENGTH", "12") or 12),
+        password_min_length=int(env("PASSWORD_MIN_LENGTH", "14") or 14),
+        password_require_symbol=(env("PASSWORD_REQUIRE_SYMBOL", "no") or "no").lower() in ("yes", "true", "1"),
     )

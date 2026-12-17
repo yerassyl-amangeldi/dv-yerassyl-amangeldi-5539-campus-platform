@@ -1,4 +1,4 @@
-"""Object storage for attachments: local directory, Amazon S3 or Google Cloud Storage.
+"""Object storage for attachments: local directory, Amazon S3, Google Cloud Storage or Azure Blob.
 
 Credentials are never read here: boto3 and google-cloud-storage use their
 default chains (instance role / service account / env), which is what the
@@ -65,5 +65,30 @@ class GCSStorage:
             return False
 
 
+class AzureStorage:
+    """Azure Blob Storage. BUCKET is the container URL; the login is the VM's managed identity."""
+
+    def __init__(self, container_url: str):
+        from azure.identity import DefaultAzureCredential
+        from azure.storage.blob import ContainerClient
+
+        self.client = ContainerClient.from_container_url(container_url, credential=DefaultAzureCredential())
+
+    def put(self, key: str, data: bytes, content_type: str) -> None:
+        from azure.storage.blob import ContentSettings
+
+        settings = ContentSettings(content_type=content_type)
+        self.client.upload_blob(key, data, overwrite=True, content_settings=settings)
+
+    def get(self, key: str) -> bytes:
+        return self.client.download_blob(key).readall()
+
+    def check(self) -> bool:
+        try:
+            return self.client.exists()
+        except Exception:
+            return False
+
+
 def make_storage(backend: str, bucket: str):
-    return {"local": LocalStorage, "s3": S3Storage, "gcs": GCSStorage}[backend](bucket)
+    return {"local": LocalStorage, "s3": S3Storage, "gcs": GCSStorage, "azure": AzureStorage}[backend](bucket)
