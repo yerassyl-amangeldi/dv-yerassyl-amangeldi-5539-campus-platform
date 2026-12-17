@@ -1,0 +1,5 @@
+ab -t 150 -c 40 http://20.240.254.210/api/items
+Time taken for tests:   150.013 seconds
+Complete requests:      21000
+Failed requests:        0
+Requests per second:    139.99 [#/sec] (mean)

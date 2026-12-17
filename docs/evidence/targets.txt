@@ -1,0 +1,13 @@
+      1 apiserver	up
+      1 coredns	up
+      2 dv-yerassyl-amangeldi-5539-alertmanager	up
+      2 dv-yerassyl-amangeldi-5539-app	up
+      1 dv-yerassyl-amangeldi-5539-grafana	up
+      1 dv-yerassyl-amangeldi-5539-mysql	up
+      1 dv-yerassyl-amangeldi-5539-operator	up
+      2 dv-yerassyl-amangeldi-5539-prometheus	up
+      1 kube-state-metrics	up
+      6 kubelet	up
+      2 node-exporter	up
+
+

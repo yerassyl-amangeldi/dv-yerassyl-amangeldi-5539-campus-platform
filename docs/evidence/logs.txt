@@ -1,0 +1,4 @@
+query: PodLogs_CL | where request_id_s == "demo-trace-5539" | project TimeGenerated, kubernetes_pod_name_s, method_s, path_s, status_d, duration_ms_d
+TableName      TimeGenerated                 Duration_ms_d    Kubernetes_pod_name_s                            Method_s    Path_s      Status_d
+-------------  ----------------------------  ---------------  -----------------------------------------------  ----------  ----------  ----------
+PrimaryResult  2026-12-17T18:47:46.8832061Z  3                dv-yerassyl-amangeldi-5539-app-77b47bddf6-5w8p7  GET         /api/items  200

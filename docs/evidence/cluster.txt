@@ -1,0 +1,27 @@
+NAME                                STATUS   ROLES           AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE  
+dv-yerassyl-amangeldi-5539-agent    Ready    <none>          27m   v1.37.4+k3s1   10.187.1.10   <none>        Ubuntu 24.
+dv-yerassyl-amangeldi-5539-server   Ready    control-plane   38m   v1.37.4+k3s1   10.187.2.10   <none>        Ubuntu 24.
+deployment.apps/dv-yerassyl-amangeldi-5539-app
+deployment.apps/dv-yerassyl-amangeldi-5539-grafana
+deployment.apps/dv-yerassyl-amangeldi-5539-mon-kube-state-metrics
+deployment.apps/dv-yerassyl-amangeldi-5539-operator
+service/alertmanager-operated
+service/dv-yerassyl-amangeldi-5539-alertmanager
+service/dv-yerassyl-amangeldi-5539-app
+service/dv-yerassyl-amangeldi-5539-clickhouse
+service/dv-yerassyl-amangeldi-5539-grafana
+service/dv-yerassyl-amangeldi-5539-mon-kube-state-metrics
+service/dv-yerassyl-amangeldi-5539-mon-prometheus-node-exporter
+service/dv-yerassyl-amangeldi-5539-mysql
+service/dv-yerassyl-amangeldi-5539-operator
+service/dv-yerassyl-amangeldi-5539-prometheus
+service/prometheus-operated
+ingress.networking.k8s.io/dv-yerassyl-amangeldi-5539-app
+ingress.networking.k8s.io/dv-yerassyl-amangeldi-5539-grafana
+horizontalpodautoscaler.autoscaling/dv-yerassyl-amangeldi-5539-app
+persistentvolumeclaim/data-dv-yerassyl-amangeldi-5539-clickhouse-0
+persistentvolumeclaim/data-dv-yerassyl-amangeldi-5539-mysql-0
+uid=10001(app) gid=10001(app) groups=10001(app)
+dvyerassylamangeldi5539acr.azurecr.io/campus-app         f86f9cd2fbd19aae4c26758563d034516c6ba25c   197f04ad451f2       119MB
+
+

@@ -1,0 +1,13 @@
+== current
+dvyerassylamangeldi5539acr.azurecr.io/campus-app:cd80594fb70cf8036d97e8e5bdd435fdc2c673c8
+deployment.apps/dv-yerassyl-amangeldi-5539-app rolled back
+deployment "dv-yerassyl-amangeldi-5539-app" successfully rolled out
+== after rollback
+dvyerassylamangeldi5539acr.azurecr.io/campus-app:f86f9cd2fbd19aae4c26758563d034516c6ba25c
+{"ready":true,"checks":{"db":true,"storage":true}}
+deployment.apps/dv-yerassyl-amangeldi-5539-app rolled back
+deployment "dv-yerassyl-amangeldi-5539-app" successfully rolled out
+== restored
+dvyerassylamangeldi5539acr.azurecr.io/campus-app:cd80594fb70cf8036d97e8e5bdd435fdc2c673c8
+
+

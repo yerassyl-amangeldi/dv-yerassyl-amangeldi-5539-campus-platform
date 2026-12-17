@@ -1,0 +1,4 @@
+Name                                Prefix
+----------------------------------  -------------
+dv-yerassyl-amangeldi-5539-private  10.187.2.0/24
+dv-yerassyl-amangeldi-5539-public   10.187.1.0/24

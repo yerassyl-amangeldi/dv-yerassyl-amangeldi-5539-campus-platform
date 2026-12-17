@@ -1,0 +1,18 @@
+== before
+id	title
+1	Clean Code
+2	The Phoenix Project
+backup uploaded: campus-20261217-183733.sql.gz
+== delete all
+COUNT(*)
+0
+restored from campus-20261217-183733.sql.gz
+== after restore
+id	title
+1	Clean Code
+2	The Phoenix Project
+NEXT                        LEFT LAST PASSED UNIT                  ACTIVATES
+Fri 2026-12-18 04:19:00 UTC   9h -         - platform-backup.timer platform-backup.service
+
+
+

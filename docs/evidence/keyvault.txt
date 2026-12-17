@@ -1,0 +1,9 @@
+clickhouse-password
+db-admin-password
+db-app-ro-password
+db-app-rw-password
+db-exporter-password
+grafana-password
+log-workspace-key
+mysql-root-password
+secret-key
